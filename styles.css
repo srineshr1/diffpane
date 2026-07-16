@@ -1,0 +1,493 @@
+/* Diffpane — dense IDE chrome */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+:root {
+  --bg-root: #0d0d0d;
+  --bg-pane: #121212;
+  --bg-header: #161616;
+  --bg-gutter: #101010;
+  --bg-hover: #1a1a1a;
+  --border: #2a2a2a;
+  --border-strong: #3a3a3a;
+  --text: #c8c8c8;
+  --text-dim: #6e6e6e;
+  --text-bright: #e4e4e4;
+  --accent: #8a8a8a;
+  --focus: #5a7a9a;
+  --added-bg: #1a2a1a;
+  --added-fg: #8aaa8a;
+  --added-word: #2a3f2a;
+  --removed-bg: #2a1a1a;
+  --removed-fg: #aa8a8a;
+  --removed-word: #3f2a2a;
+  --unchanged-fg: #9a9a9a;
+  --line-num: #4a4a4a;
+  --font: "IBM Plex Mono", ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace;
+  --row-h: 1.45em;
+  --gutter-w: 3.25rem;
+  --toolbar-h: 2.25rem;
+  --pane-header-h: 1.75rem;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg-root);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 13px;
+  line-height: 1.4;
+  overflow: hidden;
+}
+
+button,
+textarea {
+  font-family: inherit;
+  font-size: inherit;
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+/* ── Toolbar ─────────────────────────────────────────── */
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  height: var(--toolbar-h);
+  min-height: var(--toolbar-h);
+  padding: 0 0.5rem;
+  background: var(--bg-header);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+  user-select: none;
+}
+
+.toolbar-left,
+.toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.toolbar-center {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+}
+
+.brand {
+  color: var(--text-bright);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  font-size: 12px;
+  text-transform: lowercase;
+  padding: 0 0.35rem;
+}
+
+.view-toggle {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  background: var(--bg-root);
+}
+
+.toggle-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--text-dim);
+  padding: 0.2rem 0.65rem;
+  cursor: pointer;
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  line-height: 1.4;
+}
+
+.toggle-btn + .toggle-btn {
+  border-left: 1px solid var(--border);
+}
+
+.toggle-btn:hover {
+  color: var(--text);
+  background: var(--bg-hover);
+}
+
+.toggle-btn.active {
+  color: var(--text-bright);
+  background: #1e1e1e;
+}
+
+.toggle-btn:focus-visible {
+  outline: 1px solid var(--focus);
+  outline-offset: -1px;
+  z-index: 1;
+}
+
+.btn {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: var(--bg-pane);
+  color: var(--text);
+  padding: 0.2rem 0.55rem;
+  cursor: pointer;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.btn:hover {
+  background: var(--bg-hover);
+  border-color: var(--border-strong);
+  color: var(--text-bright);
+}
+
+.btn:active {
+  background: #0a0a0a;
+}
+
+.btn:focus-visible {
+  outline: 1px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.stats {
+  display: inline-flex;
+  gap: 0.85rem;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat {
+  display: inline-flex;
+  gap: 0.3rem;
+  align-items: baseline;
+}
+
+.stat-label {
+  color: var(--text-dim);
+}
+
+.stat-added {
+  color: var(--added-fg);
+}
+
+.stat-removed {
+  color: var(--removed-fg);
+}
+
+.stat-unchanged {
+  color: var(--text-dim);
+}
+
+/* ── Workspace ───────────────────────────────────────── */
+
+.workspace {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: minmax(0, 1fr) minmax(0, 1.15fr);
+  min-height: 0;
+  gap: 0;
+}
+
+.pane-a {
+  grid-column: 1;
+  grid-row: 1;
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.pane-b {
+  grid-column: 2;
+  grid-row: 1;
+  border-bottom: 1px solid var(--border);
+}
+
+.diff-panel {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  min-height: 0;
+}
+
+.pane,
+.diff-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--bg-pane);
+}
+
+.pane-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--pane-header-h);
+  min-height: var(--pane-header-h);
+  padding: 0 0.5rem;
+  background: var(--bg-header);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
+.pane-header label,
+.diff-title {
+  color: var(--text-bright);
+  font-weight: 500;
+  letter-spacing: 0.03em;
+}
+
+.pane-meta {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-dim);
+}
+
+.editor-input {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  resize: none;
+  border: none;
+  outline: none;
+  background: var(--bg-pane);
+  color: var(--text);
+  padding: 0.4rem 0.6rem;
+  line-height: var(--row-h);
+  white-space: pre;
+  overflow: auto;
+  tab-size: 2;
+  caret-color: var(--text-bright);
+}
+
+.editor-input::placeholder {
+  color: var(--text-dim);
+}
+
+.editor-input:focus {
+  background: #111111;
+  box-shadow: inset 0 0 0 1px var(--focus);
+}
+
+/* ── Diff output ─────────────────────────────────────── */
+
+.diff-output {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  background: var(--bg-root);
+  font-size: 12px;
+  line-height: var(--row-h);
+}
+
+.diff-empty {
+  padding: 0.75rem 1rem;
+  color: var(--text-dim);
+}
+
+/* Unified rows */
+
+.diff-row {
+  display: grid;
+  grid-template-columns: var(--gutter-w) var(--gutter-w) 1.5rem 1fr;
+  min-width: max-content;
+  width: 100%;
+}
+
+.diff-row:hover {
+  filter: brightness(1.06);
+}
+
+.gutter {
+  color: var(--line-num);
+  text-align: right;
+  padding: 0 0.45rem 0 0.25rem;
+  background: var(--bg-gutter);
+  border-right: 1px solid var(--border);
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.sign {
+  text-align: center;
+  user-select: none;
+  color: var(--text-dim);
+  background: transparent;
+}
+
+.code {
+  padding: 0 0.6rem;
+  white-space: pre;
+  color: var(--unchanged-fg);
+}
+
+.row-unchanged .code {
+  color: var(--unchanged-fg);
+}
+
+.row-added {
+  background: var(--added-bg);
+}
+
+.row-added .sign {
+  color: var(--added-fg);
+}
+
+.row-added .code {
+  color: var(--added-fg);
+  background: var(--added-bg);
+}
+
+.row-removed {
+  background: var(--removed-bg);
+}
+
+.row-removed .sign {
+  color: var(--removed-fg);
+}
+
+.row-removed .code {
+  color: var(--removed-fg);
+  background: var(--removed-bg);
+}
+
+.row-added .gutter,
+.row-removed .gutter {
+  background: transparent;
+}
+
+/* Word-level marks */
+
+.word-add {
+  background: var(--added-word);
+  border-radius: 1px;
+}
+
+.word-del {
+  background: var(--removed-word);
+  border-radius: 1px;
+}
+
+/* Split view */
+
+.split-diff {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 100%;
+}
+
+.split-side {
+  min-width: 0;
+  border-right: 1px solid var(--border);
+}
+
+.split-side:last-child {
+  border-right: none;
+}
+
+.split-row {
+  display: grid;
+  grid-template-columns: var(--gutter-w) 1.25rem 1fr;
+  min-width: max-content;
+  width: 100%;
+}
+
+.split-row.empty-pair {
+  background: #0a0a0a;
+}
+
+.split-row.empty-pair .code {
+  color: transparent;
+}
+
+.split-row.empty-pair .sign {
+  color: transparent;
+}
+
+/* Compact screens */
+
+@media (max-width: 800px) {
+  .workspace {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(120px, 0.7fr) minmax(120px, 0.7fr) minmax(0, 1.4fr);
+  }
+
+  .pane-a,
+  .pane-b,
+  .diff-panel {
+    grid-column: 1;
+  }
+
+  .pane-a {
+    grid-row: 1;
+    border-right: none;
+  }
+
+  .pane-b {
+    grid-row: 2;
+  }
+
+  .diff-panel {
+    grid-row: 3;
+  }
+
+  .toolbar {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: var(--toolbar-h);
+    padding: 0.25rem 0.5rem;
+    gap: 0.4rem;
+  }
+
+  .toolbar-center {
+    order: 3;
+    flex-basis: 100%;
+    justify-content: flex-start;
+  }
+
+  .split-diff {
+    grid-template-columns: 1fr;
+  }
+
+  .split-side {
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+  }
+}
+
+/* Scrollbar — subtle */
+
+.diff-output::-webkit-scrollbar,
+.editor-input::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+.diff-output::-webkit-scrollbar-track,
+.editor-input::-webkit-scrollbar-track {
+  background: var(--bg-root);
+}
+
+.diff-output::-webkit-scrollbar-thumb,
+.editor-input::-webkit-scrollbar-thumb {
+  background: #2e2e2e;
+  border: 2px solid var(--bg-root);
+}
+
+.diff-output::-webkit-scrollbar-thumb:hover,
+.editor-input::-webkit-scrollbar-thumb:hover {
+  background: #3e3e3e;
+}

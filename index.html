@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Diffpane</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="toolbar">
+      <div class="toolbar-left">
+        <span class="brand">diffpane</span>
+        <div class="view-toggle" role="group" aria-label="Diff view mode">
+          <button type="button" id="btn-split" class="toggle-btn active" data-view="split" aria-pressed="true">Split</button>
+          <button type="button" id="btn-unified" class="toggle-btn" data-view="unified" aria-pressed="false">Unified</button>
+        </div>
+      </div>
+      <div class="toolbar-center">
+        <div class="stats" id="stats" aria-live="polite">
+          <span class="stat stat-added" title="Lines added"><span class="stat-label">+</span><span id="stat-added">0</span></span>
+          <span class="stat stat-removed" title="Lines removed"><span class="stat-label">−</span><span id="stat-removed">0</span></span>
+          <span class="stat stat-unchanged" title="Lines unchanged"><span class="stat-label">=</span><span id="stat-unchanged">0</span></span>
+        </div>
+      </div>
+      <div class="toolbar-right">
+        <button type="button" id="btn-sample" class="btn">Load sample</button>
+        <button type="button" id="btn-swap" class="btn">Swap</button>
+        <button type="button" id="btn-clear" class="btn">Clear</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="pane pane-a" aria-label="Input A">
+        <div class="pane-header">
+          <label for="input-a">A</label>
+          <span class="pane-meta" id="meta-a">0 lines</span>
+        </div>
+        <textarea id="input-a" class="editor-input" spellcheck="false" placeholder="Paste original text…"></textarea>
+      </section>
+
+      <section class="pane pane-b" aria-label="Input B">
+        <div class="pane-header">
+          <label for="input-b">B</label>
+          <span class="pane-meta" id="meta-b">0 lines</span>
+        </div>
+        <textarea id="input-b" class="editor-input" spellcheck="false" placeholder="Paste modified text…"></textarea>
+      </section>
+
+      <section class="diff-panel" aria-label="Diff output">
+        <div class="pane-header">
+          <span class="diff-title">Diff</span>
+          <span class="pane-meta" id="meta-diff">ready</span>
+        </div>
+        <div id="diff-output" class="diff-output" role="region" aria-label="Line diff result"></div>
+      </section>
+    </main>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
